@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum OwnershipState {
+  PENDING
+  ACCEPTED_BY_NEW_OWNER
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  phone     String?
+  image     String?
+  password  String?
+  role      Role     @default(STAFF)
+  provider  String?
+  providerId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  bookings  Booking[]
+  reviews   Review[]
+  auditLogs AuditLog[]
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  sortOrder Int      @default(0)
+  dishes    Dish[]
+}
+
+model Dish {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("")
+  price       Decimal  @db.Decimal(10, 2)
+  imageUrl    String?
+  available   Boolean  @default(true)
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  name      String
+  phone     String
+  guests    Int
+  date      DateTime
+  time      String
+  comment   String        @default("")
+  status    BookingStatus @default(PENDING)
+  userId    String?
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  tableId   String?
+  table     Table?        @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Table {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  seats     Int
+  active    Boolean   @default(true)
+  bookings  Booking[]
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  rating    Int
+  text      String
+  approved  Boolean  @default(false)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+}
+
+model OwnershipTransfer {
+  id          String         @id @default(cuid())
+  oldOwnerId  String
+  newOwnerId  String
+  state       OwnershipState @default(PENDING)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  details   String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+}
